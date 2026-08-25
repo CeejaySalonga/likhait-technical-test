@@ -2,7 +2,7 @@
  * API service for communicating with the backend
  */
 
-import { Expense, ExpenseFormData } from "../types";
+import { Category, Expense, ExpenseFormData } from "../types";
 
 const API_BASE_URL = "http://localhost:3000/api";
 
@@ -37,13 +37,55 @@ export async function getExpenses(
  * Fetch all categories
  */
 export async function fetchCategories(): Promise<
-  Array<{ id: number; name: string }>
+  Category[]
 > {
   const response = await fetch(`${API_BASE_URL}/categories`);
   if (!response.ok) {
     throw new Error("Failed to fetch categories");
   }
   return response.json();
+}
+
+async function categoryRequest(
+  url: string,
+  options: RequestInit,
+): Promise<Category> {
+  const response = await fetch(url, options);
+  const body = await response.json();
+  if (!response.ok) {
+    throw new Error(body.errors?.join(", ") || "Category request failed");
+  }
+  return body;
+}
+
+export function createCategory(name: string, icon: string): Promise<Category> {
+  return categoryRequest(`${API_BASE_URL}/categories`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ category: { name, icon } }),
+  });
+}
+
+export function updateCategory(
+  id: number,
+  name: string,
+  icon: string,
+): Promise<Category> {
+  return categoryRequest(`${API_BASE_URL}/categories/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ category: { name, icon } }),
+  });
+}
+
+export async function deleteCategory(id: number): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/categories/${id}`, {
+    method: "DELETE",
+  });
+  if (!response.ok) {
+    const body = await response.json();
+    throw new Error(body.errors?.join(", ") || "Failed to delete category");
+  }
 }
 
 /**
@@ -83,12 +125,23 @@ export async function updateExpense(
   id: number,
   data: Partial<ExpenseFormData>,
 ): Promise<Expense> {
+  const expenseData = { ...data } as Partial<ExpenseFormData> & {
+    category_id?: number;
+  };
+
+  if (data.category) {
+    const categories = await fetchCategories();
+    const category = categories.find((item) => item.name === data.category);
+    expenseData.category_id = category?.id;
+    delete expenseData.category;
+  }
+
   const response = await fetch(`${API_BASE_URL}/expenses/${id}`, {
     method: "PUT",
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ expense: data }),
+    body: JSON.stringify({ expense: expenseData }),
   });
 
   if (!response.ok) {
