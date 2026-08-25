@@ -9,6 +9,7 @@ import { getCategoryEmoji } from "../constants/categoryEmojis";
 import { COLORS } from "../constants/colors";
 import { Button, Modal, Pagination } from "../vibes";
 import { ExpenseForm } from "./ExpenseForm.tsx";
+import { Notification } from "./Notification";
 import { deleteExpense, updateExpense } from "../services/api";
 
 interface CalendarExpenseTableProps {
@@ -29,6 +30,7 @@ export function CalendarExpenseTable({
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [deletingExpense, setDeletingExpense] = useState<Expense | null>(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [notificationMessage, setNotificationMessage] = useState("");
 
   const totalPages = Math.ceil(expenses.length / ITEMS_PER_PAGE);
   const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
@@ -54,7 +56,7 @@ export function CalendarExpenseTable({
       onExpenseUpdated();
     } catch (error) {
       console.error("Failed to delete expense:", error);
-      alert("Failed to delete expense");
+      setNotificationMessage("Failed to delete expense");
     }
   };
 
@@ -121,6 +123,12 @@ export function CalendarExpenseTable({
 
   return (
     <>
+      {notificationMessage && (
+        <Notification
+          message={notificationMessage}
+          onClose={() => setNotificationMessage("")}
+        />
+      )}
       <table style={tableStyle}>
         <thead style={theadStyle}>
           <tr>

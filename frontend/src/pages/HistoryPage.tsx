@@ -6,6 +6,7 @@ import { MonthNavigation } from "../components/MonthNavigation";
 import CategoryBreakdown from "../components/CategoryBreakdown";
 import { CalendarExpenseTable } from "../components/CalendarExpenseTable";
 import { ExpenseForm } from "../components/ExpenseForm";
+import { Notification } from "../components/Notification";
 import { Modal, Button } from "../vibes";
 import { COLORS } from "../constants/colors";
 
@@ -18,6 +19,7 @@ const HistoryPage: React.FC<HistoryPageProps> = ({ expenseCategories, onAddCateg
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [loading, setLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [notificationMessage, setNotificationMessage] = useState("");
 
   // Get year and month from URL params, default to current date if not provided
   const getInitialYearMonth = () => {
@@ -84,6 +86,9 @@ const HistoryPage: React.FC<HistoryPageProps> = ({ expenseCategories, onAddCateg
       fetchExpenses();
     } catch (error) {
       console.error("Error creating expense:", error);
+      setNotificationMessage(
+        error instanceof Error ? error.message : "Failed to create expense",
+      );
       throw error;
     }
   };
@@ -146,6 +151,12 @@ const HistoryPage: React.FC<HistoryPageProps> = ({ expenseCategories, onAddCateg
 
   return (
     <div style={pageStyle}>
+      {notificationMessage && (
+        <Notification
+          message={notificationMessage}
+          onClose={() => setNotificationMessage("")}
+        />
+      )}
       <div style={headerStyle}>
         <div style={leftHeaderStyle}>
           <h1 style={titleStyle}>Expense History</h1>

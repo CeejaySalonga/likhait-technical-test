@@ -4,6 +4,7 @@ import { CATEGORY_ICON_OPTIONS } from "../constants/categoryEmojis";
 import { createCategory, deleteCategory, updateCategory } from "../services/api";
 import { Button, Modal, SelectBox, TextField } from "../vibes";
 import { COLORS } from "../constants/colors";
+import { Notification } from "./Notification";
 
 interface CategoryManagementProps {
   categories: Category[];
@@ -25,6 +26,8 @@ export default function CategoryManagement({
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [notificationMessage, setNotificationMessage] = useState("");
+  const [categoryToDelete, setCategoryToDelete] = useState<Category | null>(null);
 
   React.useEffect(() => {
     if (isAddOpen) openCreate();
@@ -69,12 +72,14 @@ export default function CategoryManagement({
   };
 
   const removeCategory = async (category: Category) => {
-    if (!window.confirm(`Delete ${category.name}?`)) return;
     try {
       await deleteCategory(category.id);
       await onCategoriesChanged();
+      setCategoryToDelete(null);
     } catch (deleteError) {
-      window.alert(deleteError instanceof Error ? deleteError.message : "Unable to delete category");
+      setNotificationMessage(
+        deleteError instanceof Error ? deleteError.message : "Unable to delete category",
+      );
     }
   };
 
@@ -110,6 +115,12 @@ export default function CategoryManagement({
 
   return (
     <div style={pageStyle}>
+      {notificationMessage && (
+        <Notification
+          message={notificationMessage}
+          onClose={() => setNotificationMessage("")}
+        />
+      )}
       <div style={headerStyle}>
         <h1 style={titleStyle}>Manage Categories</h1>
         <Button onClick={openCreate}>Add Category</Button>
@@ -127,7 +138,7 @@ export default function CategoryManagement({
                 <td style={cellStyle}>
                   <span style={{ display: "flex", gap: "8px" }}>
                     <Button size="small" variant="secondary" onClick={() => openEdit(category)}>Edit</Button>
-                    <Button size="small" variant="danger" onClick={() => removeCategory(category)}>Delete</Button>
+                    <Button size="small" variant="danger" onClick={() => setCategoryToDelete(category)}>Delete</Button>
                   </span>
                 </td>
               </tr>
@@ -135,6 +146,24 @@ export default function CategoryManagement({
           </tbody>
         </table>
       </div>
+
+      <Modal
+        isOpen={Boolean(categoryToDelete)}
+        onClose={() => setCategoryToDelete(null)}
+        title="Delete Category"
+      >
+        <p style={{ color: COLORS.text.primary }}>
+          Delete {categoryToDelete?.name}?
+        </p>
+        <div style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
+          <Button variant="secondary" onClick={() => setCategoryToDelete(null)}>
+            Cancel
+          </Button>
+          <Button variant="danger" onClick={() => categoryToDelete && removeCategory(categoryToDelete)}>
+            Delete
+          </Button>
+        </div>
+      </Modal>
 
       <Modal isOpen={isModalOpen} onClose={() => { setIsModalOpen(false); onAddClose?.(); }} title={editingCategory ? "Edit Category" : "Add Category"}>
         <form onSubmit={saveCategory} style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
