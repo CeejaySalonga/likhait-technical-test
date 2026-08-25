@@ -9,7 +9,7 @@ WORKDIR /rails
 
 # Install base packages
 RUN apt-get update -qq && \
-    apt-get install --no-install-recommends -y build-essential ca-certificates default-mysql-client default-libmysqlclient-dev git && \
+    apt-get install --no-install-recommends -y build-essential ca-certificates default-mysql-client default-libmysqlclient-dev git libyaml-dev && \
     rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
 # Install application gems
@@ -23,11 +23,14 @@ RUN bundle config set --local deployment 'false' && \
 # Copy application code
 COPY . .
 
+# Keep the entrypoint executable when the application directory is bind-mounted from Windows.
+RUN sed -i 's/\r$//' bin/docker-entrypoint && cp bin/docker-entrypoint /usr/local/bin/docker-entrypoint
+
 # Precompile bootsnap code for faster boot times
 RUN bundle exec bootsnap precompile --gemfile app/ lib/
 
 # Entrypoint prepares the database
-ENTRYPOINT ["/rails/bin/docker-entrypoint"]
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint"]
 
 # Start the server by default
 EXPOSE 3000
