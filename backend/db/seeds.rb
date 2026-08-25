@@ -1,8 +1,3 @@
-# Clear existing data
-puts "Clearing existing data..."
-Expense.destroy_all
-Category.destroy_all
-
 # Create categories
 puts "Creating categories..."
 categories = [
@@ -18,11 +13,24 @@ categories = [
   'Other'
 ]
 
+category_icons = {
+  'Food' => '🍔', 'Transportation' => '🚗', 'Shopping' => '🛍️',
+  'Entertainment' => '🎬', 'Bills' => '📄', 'Healthcare' => '🏥',
+  'Education' => '📚', 'Travel' => '✈️', 'Personal' => '👤', 'Other' => '📦'
+}
+
 created_categories = categories.map do |cat_name|
-  Category.create!(name: cat_name)
+  Category.find_or_create_by!(name: cat_name) do |category|
+    category.icon = category_icons[cat_name]
+  end
 end
 
 puts "Created #{created_categories.count} categories"
+
+if Expense.exists?
+  puts "Existing expenses found; skipping expense generation."
+  exit
+end
 
 # Generate expenses from January 2024 to February 18, 2026
 puts "Creating expenses from January 2024 to February 18, 2026..."

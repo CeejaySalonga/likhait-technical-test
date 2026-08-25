@@ -11,8 +11,11 @@ export const CATEGORY_EMOJIS: Record<string, string> = {
   Healthcare: "🏥",
   Education: "📚",
   Travel: "✈️",
+  Personal: "👤",
   Other: "📦",
 };
+
+export const CATEGORY_ICON_OPTIONS = Object.values(CATEGORY_EMOJIS);
 
 export function getCategoryEmoji(category: string): string {
   return CATEGORY_EMOJIS[category] || "📦";
